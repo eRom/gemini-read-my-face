@@ -67,11 +67,19 @@ export function renderHudCanvas(
   ctx.save();
   ctx.clearRect(0, 0, width, height);
 
-  const hudHeight = opts.includeBottomDeck ? Math.round(height * 0.725) : height;
+  const isExport = Boolean(opts.includeBottomDeck);
+  const hudHeight = isExport ? Math.round(height * 0.70) : height;
+  const fitMode: "cover" | "contain" = isExport ? "contain" : "cover";
+
+  // Fill deep cinema studio base for export (so soft feathered side edges blend seamlessly)
+  if (isExport) {
+    ctx.fillStyle = "#040C0E";
+    ctx.fillRect(0, 0, width, hudHeight);
+  }
 
   // 1. Optional video frame (used during export or mirrored webcam canvas)
   if (opts.video && opts.video.readyState >= 2) {
-    drawVideoCover(ctx, opts.video, 0, 0, width, hudHeight, Boolean(opts.mirror));
+    drawVideoFramed(ctx, opts.video, 0, 0, width, hudHeight, Boolean(opts.mirror), fitMode);
   }
 
   // 2. Cinema dark side vignettes for razor-sharp HUD contrast
@@ -106,7 +114,8 @@ export function renderHudCanvas(
     opts.frame,
     metricCfg.anchorKey,
     Boolean(opts.mirror),
-    opts.video
+    opts.video,
+    fitMode
   );
 
   // 6. Right-side circular 3D Face Mesh medallion with radar ticks & active zone highlight
@@ -134,22 +143,43 @@ export function renderHudCanvas(
   ctx.restore();
 }
 
-function drawVideoCover(
+function computeVideoDrawRect(
+  w: number,
+  h: number,
+  vw: number,
+  vh: number,
+  fitMode: "cover" | "contain"
+): { dx: number; dy: number; dw: number; dh: number } {
+  const safeVw = vw || 1280;
+  const safeVh = vh || 720;
+  const scale =
+    fitMode === "contain"
+      ? Math.min(w / safeVw, h / safeVh)
+      : Math.max(w / safeVw, h / safeVh);
+  const dw = safeVw * scale;
+  const dh = safeVh * scale;
+  const dx = (w - dw) * 0.5;
+  const dy = (h - dh) * 0.5;
+  return { dx, dy, dw, dh };
+}
+
+function drawVideoFramed(
   ctx: CanvasRenderingContext2D,
   video: HTMLVideoElement,
   x: number,
   y: number,
   w: number,
   h: number,
-  mirror: boolean
+  mirror: boolean,
+  fitMode: "cover" | "contain"
 ) {
-  const vw = video.videoWidth || 1280;
-  const vh = video.videoHeight || 720;
-  const scale = Math.max(w / vw, h / vh);
-  const dw = vw * scale;
-  const dh = vh * scale;
-  const dx = x + (w - dw) * 0.5;
-  const dy = y + (h - dh) * 0.5;
+  const { dx, dy, dw, dh } = computeVideoDrawRect(
+    w,
+    h,
+    video.videoWidth || 1280,
+    video.videoHeight || 720,
+    fitMode
+  );
 
   ctx.save();
   ctx.beginPath();
@@ -158,9 +188,30 @@ function drawVideoCover(
   if (mirror) {
     ctx.translate(x + w, y);
     ctx.scale(-1, 1);
-    ctx.drawImage(video, w - (dx - x) - dw, dy - y, dw, dh);
+    ctx.drawImage(video, w - dx - dw, dy, dw, dh);
   } else {
-    ctx.drawImage(video, dx, dy, dw, dh);
+    ctx.drawImage(video, x + dx, y + dy, dw, dh);
+  }
+
+  // Softly feather the left and right edges when letterboxed in contain mode so the video melts into the dark studio backdrop
+  if (fitMode === "contain" && dx > 2) {
+    const feather = Math.min(110, dw * 0.14);
+    const leftEdge = ctx.createLinearGradient(x + dx, 0, x + dx + feather, 0);
+    leftEdge.addColorStop(0, "rgba(4, 12, 14, 1)");
+    leftEdge.addColorStop(1, "rgba(4, 12, 14, 0)");
+    ctx.fillStyle = leftEdge;
+    ctx.fillRect(x + dx - 1, y, feather + 2, h);
+
+    const rightEdge = ctx.createLinearGradient(
+      x + dx + dw - feather,
+      0,
+      x + dx + dw,
+      0
+    );
+    rightEdge.addColorStop(0, "rgba(4, 12, 14, 0)");
+    rightEdge.addColorStop(1, "rgba(4, 12, 14, 1)");
+    ctx.fillStyle = rightEdge;
+    ctx.fillRect(x + dx + dw - feather - 1, y, feather + 2, h);
   }
   ctx.restore();
 }
@@ -305,16 +356,17 @@ function mapVideoPointToHud(
   w: number,
   h: number,
   mirror: boolean,
-  video?: HTMLVideoElement | null
+  video?: HTMLVideoElement | null,
+  fitMode: "cover" | "contain" = "cover"
 ): { x: number; y: number } {
   const rawX = mirror ? 1 - normX : normX;
-  const vw = video?.videoWidth || 16;
-  const vh = video?.videoHeight || 9;
-  const scale = Math.max(w / vw, h / vh);
-  const dw = vw * scale;
-  const dh = vh * scale;
-  const dx = (w - dw) * 0.5;
-  const dy = (h - dh) * 0.5;
+  const { dx, dy, dw, dh } = computeVideoDrawRect(
+    w,
+    h,
+    video?.videoWidth || 16,
+    video?.videoHeight || 9,
+    fitMode
+  );
   return {
     x: dx + rawX * dw,
     y: dy + normY * dh,
@@ -331,7 +383,8 @@ function drawMetricCallout(
   frame: TrackingFrame | null,
   anchorKey: keyof TrackingFrame["anchors"],
   mirror: boolean,
-  video?: HTMLVideoElement | null
+  video?: HTMLVideoElement | null,
+  fitMode: "cover" | "contain" = "cover"
 ) {
   const leftX = w * 0.034;
   const labelY = h * 0.43;
@@ -372,7 +425,8 @@ function drawMetricCallout(
       w,
       h,
       mirror,
-      video
+      video,
+      fitMode
     );
 
     const startX = leftX + meterW + w * 0.014;
@@ -619,8 +673,9 @@ function drawBottomDeckForExport(
   ctx.fillRect(x, y, w, h);
 
   const padX = w * 0.032;
-  const headerH = h * 0.36;
-  const headerMidY = y + headerH * 0.54;
+  const row1Y = y + h * 0.145;
+  const row2Y = y + h * 0.285;
+  const headerH = h * 0.365;
 
   const caption = opts.caption;
   const family: ExpressionFamily =
@@ -629,10 +684,10 @@ function drawBottomDeckForExport(
   const familyStyle = FAMILY_STYLES[family];
 
   // Pictogram circle
-  const emojiR = Math.min(20, headerH * 0.32);
-  drawExportEmoji(ctx, padX + emojiR, headerMidY, emojiR, familyStyle.color, mood);
+  const emojiR = Math.min(17, h * 0.08);
+  drawExportEmoji(ctx, padX + emojiR, row1Y, emojiR, familyStyle.color, mood);
 
-  // Title + divider + caption
+  // Row 1: Title + optional Subtext authenticity pill + right-side 5-family legend
   const titleText =
     opts.readingMode === "subtext"
       ? caption?.subtextTitle || caption?.title || "Reading"
@@ -642,30 +697,36 @@ function drawBottomDeckForExport(
       ? caption?.subtext || caption?.mechanics || ""
       : caption?.mechanics || "";
 
-  const titleFontSize = Math.max(15, Math.round(headerH * 0.36));
+  const titleFontSize = Math.max(17, Math.round(h * 0.105));
   ctx.font = `700 ${titleFontSize}px "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
   ctx.fillStyle = "#181A1F";
   ctx.textBaseline = "middle";
   const titleX = padX + emojiR * 2 + 12;
-  ctx.fillText(titleText, titleX, headerMidY);
+  ctx.fillText(titleText, titleX, row1Y);
 
-  const titleW = ctx.measureText(titleText).width;
-  const divX = titleX + titleW + 14;
-  ctx.strokeStyle = "#DAD9D2";
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(divX, headerMidY - titleFontSize * 0.55);
-  ctx.lineTo(divX, headerMidY + titleFontSize * 0.55);
-  ctx.stroke();
-
-  const descFontSize = Math.max(13, Math.round(headerH * 0.28));
-  ctx.font = `400 ${descFontSize}px "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
-  ctx.fillStyle = "#3E424B";
-  const maxDescW = w * 0.52 - (divX - x);
-  ctx.fillText(truncateText(ctx, descText, Math.max(120, maxDescW)), divX + 14, headerMidY);
+  if (opts.readingMode === "subtext" && caption) {
+    const titleW = ctx.measureText(titleText).width;
+    const pillText = `${caption.authenticity}% genuine`;
+    const pillFont = Math.max(10, Math.round(h * 0.055));
+    ctx.font = `500 ${pillFont}px "JetBrains Mono", ui-monospace, monospace`;
+    const pillTextW = ctx.measureText(pillText).width;
+    const pillX = titleX + titleW + 12;
+    const pillW = pillTextW + 16;
+    const pillH = pillFont + 9;
+    const pillY = row1Y - pillH * 0.5;
+    ctx.fillStyle = "rgba(24, 26, 31, 0.05)";
+    ctx.strokeStyle = "rgba(24, 26, 31, 0.14)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, pillH * 0.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#2E323B";
+    ctx.fillText(pillText, pillX + 8, row1Y);
+  }
 
   // Right legend
-  const legendFont = Math.max(11, Math.round(headerH * 0.22));
+  const legendFont = Math.max(11, Math.round(h * 0.062));
   ctx.font = `500 ${legendFont}px "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
   let lx = w - padX;
   for (let i = FAMILY_ORDER.length - 1; i >= 0; i--) {
@@ -673,20 +734,27 @@ function drawBottomDeckForExport(
     const tw = ctx.measureText(f.label).width;
     ctx.fillStyle = "#2A2D34";
     ctx.textAlign = "right";
-    ctx.fillText(f.label, lx, headerMidY);
+    ctx.fillText(f.label, lx, row1Y);
     ctx.beginPath();
-    ctx.arc(lx - tw - 9, headerMidY, 4.2, 0, Math.PI * 2);
+    ctx.arc(lx - tw - 9, row1Y, 4.2, 0, Math.PI * 2);
     ctx.fillStyle = f.color;
     ctx.fill();
     lx -= tw + 26;
   }
   ctx.textAlign = "left";
 
+  // Row 2: Full caption sentence aligned with title (never truncated)
+  const descFontSize = Math.max(13, Math.round(h * 0.072));
+  ctx.font = `400 ${descFontSize}px "Inter", -apple-system, BlinkMacSystemFont, sans-serif`;
+  ctx.fillStyle = "#3A3E47";
+  const maxDescW = w - padX - titleX;
+  ctx.fillText(truncateText(ctx, descText, Math.max(200, maxDescW)), titleX, row2Y);
+
   // Stacked area chart
   const chartX = padX;
-  const chartY = y + headerH + 4;
+  const chartY = y + headerH;
   const chartW = w - padX * 2;
-  const chartH = h - headerH - Math.max(24, h * 0.16);
+  const chartH = h - headerH - Math.max(24, h * 0.145);
   const frames = opts.allFrames ?? [];
   const duration = Math.max(0.5, opts.duration);
   const progress = Math.max(0, Math.min(1, opts.currentTime / duration));
