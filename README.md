@@ -31,3 +31,19 @@ bun run dev
 ```
 
 Optionally add `GEMINI_API_KEY` to `.env.local` for local testing, or paste your key directly in the app's **API Key** modal.
+
+## Build Telemetry
+
+Measured strictly from build kickoff to verified production deployment on Vercel (excluding pre-build scoping and post-deploy Q&A):
+
+| Metric | Value |
+| --- | --- |
+| **Primary Model & Effort** | Gemini 4 Neon (High) |
+| **Visual QA Subagent** | Gemini 4 Hydrogen (browser verification, 2 passes) |
+| **End-to-End Build Time** | **16m 58s** (scaffold, 15s Omni demo video generation, Gemini 4 Neon pre-analysis, MediaPipe 60fps engine, Cinema HUD + 3D mesh + streamgraph, webcam/upload/export, browser visual QA & fixes, GitHub push, Vercel prod deploy) |
+| **Primary Agent Turns** | 31 |
+| **Primary Agent Tokens** | `179,568` fresh input · `4,839,823` cache read (96.4% hit) · `76,926` output |
+| **Browser QA Subagent Turns** | 14 |
+| **Browser QA Tokens** | `50,464` fresh input · `358,694` cache read (87.7% hit) · `9,430` output |
+| **Combined Totals** | **45 turns** · `230,032` fresh input · `5,198,517` cache read (95.8% hit) · `86,356` output |
+
