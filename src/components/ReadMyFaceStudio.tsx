@@ -855,6 +855,18 @@ export function ReadMyFaceStudio() {
               className="pointer-events-none absolute inset-0 h-full w-full"
             />
 
+            {/* Browser-Use style reddish neon border while webcam is active (fixed on standby, smooth pulse on REC, removed on preview) */}
+            {sourceMode === "webcam" && webcamActive && (
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 z-10 rounded-t-xl ${
+                  isRecording
+                    ? "webcam-neon-frame-recording"
+                    : "webcam-neon-frame"
+                }`}
+              />
+            )}
+
             {/* Subtle Playback Controls (bottom center of cinema viewport, fade on idle) */}
             {sourceMode !== "webcam" && (
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 rounded-full border border-white/14 bg-[#071114]/80 px-2.5 py-1.5 backdrop-blur-md opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -923,7 +935,7 @@ export function ReadMyFaceStudio() {
                     className="inline-flex items-center gap-2 rounded-full bg-[#F06A5B] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#f47d6f] transition cursor-pointer"
                   >
                     <span className="h-2.5 w-2.5 rounded-full bg-white" />
-                    Record up to 20s &amp; Analyze with Gemini 4 Neon
+                    Click to record up to 20s &amp; Analyse with Gemini
                   </button>
                 ) : (
                   <button
