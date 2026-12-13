@@ -34,16 +34,15 @@ Optionally add `GEMINI_API_KEY` to `.env.local` for local testing, or paste your
 
 ## Build Telemetry
 
-Measured strictly from build kickoff to verified production deployment on Vercel (excluding pre-build scoping and post-deploy Q&A):
+Measured strictly from build kickoff to verified production deployment on Vercel (excluding pre-build scoping, post-deploy Q&A, and the optional Omni demo video generation turns):
 
 | Metric | Value |
 | --- | --- |
 | **Primary Model & Effort** | Gemini 4 Neon (High) |
 | **Visual QA Subagent** | Gemini 4 Hydrogen (browser verification, 2 passes) |
-| **End-to-End Build Time** | **16m 58s** (scaffold, 15s Omni demo video generation, Gemini 4 Neon pre-analysis, MediaPipe 60fps engine, Cinema HUD + 3D mesh + streamgraph, webcam/upload/export, browser visual QA & fixes, GitHub push, Vercel prod deploy) |
-| **Primary Agent Turns** | 31 |
-| **Primary Agent Tokens** | `179,568` fresh input · `4,839,823` cache read (96.4% hit) · `76,926` output |
-| **Browser QA Subagent Turns** | 14 |
-| **Browser QA Tokens** | `50,464` fresh input · `358,694` cache read (87.7% hit) · `9,430` output |
-| **Combined Totals** | **45 turns** · `230,032` fresh input · `5,198,517` cache read (95.8% hit) · `86,356` output |
+| **End-to-End Build Time** | **16m 25s** (scaffold, MediaPipe 60fps engine, Gemini 4 Neon API routes, Cinema HUD + 3D mesh + streamgraph, webcam/upload/export, browser visual QA & fixes, GitHub push, Vercel prod deploy) |
+| **Primary Agent (29 turns)** | `173,497` fresh input · `4,580,618` cache read (96.4% hit) · `76,375` output → **$2.35** |
+| **Browser QA Subagent (14 turns)** | `50,464` fresh input · `358,694` cache read (87.7% hit) · `9,430` output → **$0.17** |
+| **Combined Totals (43 turns)** | `223,961` fresh input · `4,939,312` cache read (95.7% hit) · `85,805` output |
+| **Estimated API Cost** | **~$2.53 USD** (Standard Paid Tier rates: Gemini 4 Neon `$3.00 / $0.15 / $15.00` and Gemini 4 Hydrogen `$1.50 / $0.075 / $7.50` per 1M fresh / cached / output tokens) |
 
