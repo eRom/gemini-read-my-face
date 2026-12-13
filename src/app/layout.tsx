@@ -15,6 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://gemini-read-my-face.vercel.app"),
   title: "Read My Face · Gemini 4 Neon Expression & Subtext Studio",
   description:
     "Interactive 60fps 3D face mesh tracking and Gemini 4 Neon multimodal micro-expression & vocal subtext analysis right in your browser.",
@@ -23,12 +24,14 @@ export const metadata: Metadata = {
     description:
       "60fps 3D facial expression tracking + Gemini 4 Neon real-time Mechanics & Subtext decoding.",
     type: "website",
+    images: [{ url: "/cover.jpg", width: 1920, height: 1080, alt: "Read My Face Studio" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Read My Face · Powered by Gemini 4 Neon",
     description:
       "60fps 3D facial expression tracking + Gemini 4 Neon Mechanics & Subtext decoding in your browser.",
+    images: ["/cover.jpg"],
   },
 };
 

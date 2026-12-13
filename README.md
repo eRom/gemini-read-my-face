@@ -1,5 +1,9 @@
 # Read My Face - Powered by Gemini 4 Neon
 
+![Read My Face - Powered by Gemini 4 Neon](public/cover.jpg)
+
+> **Live Demo:** [gemini-read-my-face.vercel.app](https://gemini-read-my-face.vercel.app)
+
 Interactive 60fps 3D facial expression tracking and multimodal **Mechanics + Subtext** decoding right in your browser, powered by **Gemini 4 Neon** (`gemini-4-neon`) and MediaPipe Face Landmarker.
 
 ## What It Does
